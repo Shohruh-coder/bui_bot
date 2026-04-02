@@ -1,8 +1,10 @@
 import logging
 import asyncio
+import os
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiohttp import web  # Yangi qo'shildi
 import wikipedia
 
 # Wikipedia tilini o'zbekchaga sozlash
@@ -34,6 +36,17 @@ async def check_sub(user_id):
             return False
     return True
 
+async def handle(request):
+    return web.Response(text="Bot is running!")
+
+async def on_startup(bot: Bot):
+    app = web.Application()
+    app.router.add_get("/", handle)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", 8080)))
+    await site.start()
+    logging.info("Veb-server ishga tushdi!")
 
 @dp.message(Command("start", "help"))
 async def send_welcome(message: types.Message):
@@ -119,8 +132,9 @@ async def search_wiki(message: types.Message):
 
 
 async def main():
+    # Veb-serverni bot bilan birga parallel ishga tushiramiz
+    await on_startup(bot)
     await dp.start_polling(bot)
-
 
 if __name__ == '__main__':
     try:
